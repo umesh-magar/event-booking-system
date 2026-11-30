@@ -1,4 +1,4 @@
-package com.umesh.eventbooking.users.exception;
+package com.umesh.eventbooking.users.common.response;
 
 import java.time.Instant;
 
