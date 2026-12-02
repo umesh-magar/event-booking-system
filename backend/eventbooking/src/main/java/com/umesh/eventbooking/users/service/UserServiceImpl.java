@@ -1,5 +1,6 @@
 package com.umesh.eventbooking.users.service;
 
+import com.umesh.eventbooking.users.common.exception.ResourceNotFoundException;
 import com.umesh.eventbooking.users.dto.UserRegistrationRequest;
 import com.umesh.eventbooking.users.dto.UserResponse;
 import com.umesh.eventbooking.users.entity.Role;
@@ -10,7 +11,6 @@ import com.umesh.eventbooking.users.repository.RoleRepository;
 import com.umesh.eventbooking.users.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.Set;
 
 public class UserServiceImpl {
     private final UserRepository userRepository;
@@ -34,5 +34,9 @@ public class UserServiceImpl {
         user.addRole(customerRole);
         User savedUser=userRepository.save(user);
         return  userMapper.toResponse(savedUser);
+    }
+    public UserResponse getUserById(Long id){
+        User user=userRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("user not found with id " +id ));
+        return userMapper.toResponse(user);
     }
 }
