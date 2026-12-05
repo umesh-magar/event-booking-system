@@ -1,4 +1,4 @@
-package com.umesh.eventbooking.users.common.response;
+package com.umesh.eventbooking.common.response;
 
 import java.time.Instant;
 import java.util.Map;

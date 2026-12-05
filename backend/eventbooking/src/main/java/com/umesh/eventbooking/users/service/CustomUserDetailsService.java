@@ -3,11 +3,16 @@ package com.umesh.eventbooking.users.service;
 import com.umesh.eventbooking.users.entity.User;
 import com.umesh.eventbooking.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.file.attribute.UserPrincipal;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -26,16 +31,17 @@ public class CustomUserDetailsService implements UserDetailsService {
                                 "User not found with email: " + email
                         )
                 );
+        List<SimpleGrantedAuthority> authorities=user.getRoles().stream().map(role->new SimpleGrantedAuthority(
+                role.getName().name()
+        )).toList();
 
-        return org.springframework.security.core.userdetails.User
-                .withUsername(user.getEmail())
-                .password(user.getPasswordHash())
-                .authorities(
-                        user.getRoles().stream()
-                                .map(role -> role.getName().name())
-                                .toArray(String[]::new)
-                )
-                .disabled(!user.getEnabled())
-                .build();
+        return new UserPrincipal(
+                user.getUserId(),
+                user.getEmail(),
+                user.getPasswordHash(),
+                user.getEnabled(),
+                authorities
+        )
     }
+
 }

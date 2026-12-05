@@ -1,6 +1,6 @@
 package com.umesh.eventbooking.users.service;
 
-import com.umesh.eventbooking.users.common.exception.ResourceNotFoundException;
+import com.umesh.eventbooking.common.exception.ResourceNotFoundException;
 import com.umesh.eventbooking.users.dto.UserRegistrationRequest;
 import com.umesh.eventbooking.users.dto.UserResponse;
 import com.umesh.eventbooking.users.entity.Role;
