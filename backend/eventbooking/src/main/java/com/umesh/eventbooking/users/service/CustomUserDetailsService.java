@@ -22,15 +22,16 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String email)
+    public UserDetails loadUserByUsername(Long id)
             throws UsernameNotFoundException {
 
-        User user = userRepository.findByEmail(email.trim().toLowerCase())
-                .orElseThrow(() ->
-                        new UsernameNotFoundException(
-                                "User not found with email: " + email
-                        )
-                );
+//        User user = userRepository.findByEmail(email.trim().toLowerCase())
+//                .orElseThrow(() ->
+//                        new UsernameNotFoundException(
+//                                "User not found with email: " + email
+//                        )
+//                );
+        User user=userRepository.findById(id).orElseThrow(()->new UsernameNotFoundException("User not found with id :" + id));
         List<SimpleGrantedAuthority> authorities=user.getRoles().stream().map(role->new SimpleGrantedAuthority(
                 role.getName().name()
         )).toList();

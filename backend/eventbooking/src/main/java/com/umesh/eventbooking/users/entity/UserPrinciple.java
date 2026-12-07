@@ -1,12 +1,15 @@
 package com.umesh.eventbooking.users.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
-
+@Getter
+@Setter
 public class UserPrinciple implements UserDetails {
     private final User user;
     private final Collection<? extends GrantedAuthority> authorities;
