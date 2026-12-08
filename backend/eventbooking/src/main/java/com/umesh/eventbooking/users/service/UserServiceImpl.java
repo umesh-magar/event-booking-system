@@ -1,5 +1,6 @@
 package com.umesh.eventbooking.users.service;
 
+import com.umesh.eventbooking.common.exception.EmailAlreadyExistsException;
 import com.umesh.eventbooking.common.exception.ResourceNotFoundException;
 import com.umesh.eventbooking.users.dto.UserRegistrationRequest;
 import com.umesh.eventbooking.users.dto.UserResponse;
@@ -26,10 +27,11 @@ public class UserServiceImpl {
     public UserResponse register(UserRegistrationRequest request){
         String email=request.email().trim().toLowerCase();
         if(userRepository.existsByEmail(email)){
-            throw new IllegalArgumentException("email already exists");
+            throw new EmailAlreadyExistsException("email already exists");
         }
         String encodedPassword =passwordEncoder.encode(request.password());
-        Role customerRole=roleRepository.findByName(RoleName.CUSTOMER).orElseThrow(()->new IllegalStateException("CUSTOMER role not found"));
+        Role customerRole=roleRepository.findByName(RoleName.CUSTOMER).orElseThrow(()->
+                new IllegalStateException("CUSTOMER role not found"));
         User user=userMapper.toEntity(request,encodedPassword);
         user.addRole(customerRole);
         User savedUser=userRepository.save(user);

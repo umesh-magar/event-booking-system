@@ -1,9 +1,11 @@
 package com.umesh.eventbooking.users.service;
 
 import com.umesh.eventbooking.users.config.JwtProperties;
+import com.umesh.eventbooking.users.entity.UserPrincipal;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -21,14 +23,15 @@ public class JwtService {
         this.jwtProperties=jwtProperties;
     }
     private SecretKey getSigningKey(){
-        Byte[] keyBytes= Base64.Decoder.decode(jwtProperties.secret());
+        byte[] keyBytes= Decoders.BASE64.decode(jwtProperties.secret());
         return Keys.hmacShaKeyFor(keyBytes);
     }
-    public String generateAccessToken(Authentication authentication,Long userId){
+    public String generateAccessToken(Authentication authentication){
+        UserPrincipal userPrincipal=(UserPrincipal)authentication.getPrincipal();
         Instant now =Instant.now();
         List<String> roles=authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
         return Jwts.builder().
-                subject(userId.toString())
+                subject(userPrincipal.getUser().getUserId().toString())
                 .claim("roles",roles)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(jwtProperties.accessTokenExpirationMs())))

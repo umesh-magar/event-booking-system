@@ -1,6 +1,6 @@
 package com.umesh.eventbooking.users.filter;
 
-import com.umesh.eventbooking.users.entity.UserPrinciple;
+import com.umesh.eventbooking.users.entity.UserPrincipal;
 import com.umesh.eventbooking.users.service.CustomUserDetailsService;
 import com.umesh.eventbooking.users.service.JwtService;
 import io.jsonwebtoken.JwtException;
@@ -10,7 +10,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -34,7 +33,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       try{
           Long userId=jwtService.extractUserId(token);
           if(SecurityContextHolder.getContext().getAuthentication()==null){
-              UserPrinciple userPrinciple= (UserPrinciple) userDetailsService.loadUserByUsername(userId);
+              UserPrincipal userPrinciple= (UserPrincipal) userDetailsService.loadUserById(userId);
               if(jwtService.isTokenValid(token,userPrinciple.getUser().getUserId())&& userPrinciple.isEnabled()){
                   UsernamePasswordAuthenticationToken authentication=new UsernamePasswordAuthenticationToken(userPrinciple
                           ,null,
