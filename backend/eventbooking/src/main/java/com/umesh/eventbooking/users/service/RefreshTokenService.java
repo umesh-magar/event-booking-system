@@ -1,10 +1,14 @@
 package com.umesh.eventbooking.users.service;
 
+import com.umesh.eventbooking.common.exception.InvalidTokenException;
+import com.umesh.eventbooking.common.exception.RefreshTokenReuseException;
 import com.umesh.eventbooking.users.config.RefreshTokenProperties;
 import com.umesh.eventbooking.users.dto.RefreshTokenResult;
 import com.umesh.eventbooking.users.entity.RefreshToken;
 import com.umesh.eventbooking.users.entity.User;
 import com.umesh.eventbooking.users.repository.RefreshTokenRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -15,6 +19,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
 
+@Service
 public class RefreshTokenService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private final RefreshTokenProperties refreshTokenProperties;
@@ -24,19 +29,46 @@ public class RefreshTokenService {
         this.refreshTokenProperties = properties;
         this.refreshTokenRepository = refreshTokenRepository;
     }
-
+@Transactional
     public RefreshTokenResult createRefreshToken(User user, String userAgent) {
-        byte[] randomBytes = new byte[32];
-        SECURE_RANDOM.nextBytes(randomBytes);
-        String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
-        String tokenHash = hashToken(rawToken);
-        Instant expiresAt=Instant.now().plusSeconds(refreshTokenProperties.expirationDays()*24*60*60);
-        UUID familyId=UUID.randomUUID();
-        RefreshToken refreshToken=new RefreshToken(user,tokenHash,familyId,expiresAt,userAgent);
-        refreshTokenRepository.save(refreshToken);
-        return new RefreshTokenResult(rawToken,expiresAt);
+     UUID familyId=UUID.randomUUID();
+        return createTokenForFamily(user, userAgent,familyId);
     }
-
+    @Transactional(rollbackFor = RefreshTokenReuseException.class)
+    public RefreshTokenResult rotateRefreshToken(String rawToken,String useAgent){
+        if(rawToken==null && rawToken.isBlank()){
+            throw  new InvalidTokenException("refresh token required");
+        }
+        String tokenHash=hashToken(rawToken);
+         RefreshToken currentToken=refreshTokenRepository.findByTokenHash(tokenHash).orElseThrow(()->
+                 new InvalidTokenException("Invalid refreshToken"));
+         if(currentToken.isRevoked()){
+             revokeFamily(currentToken.getFamilyId());
+             throw new RefreshTokenReuseException("refresh token reuse detected. Please log in");
+         }
+         if(currentToken.isExpired()){
+             throw  new InvalidTokenException("refresh token expired");
+         }
+         User user=currentToken.getUser();
+         if(!user.getEnabled()){
+             throw new InvalidTokenException("User account is disabled");
+         }
+         currentToken.revoke();
+         return createTokenForFamily(user,useAgent,currentToken.getFamilyId());
+    }
+    private void revokeFamily(UUID familyId){
+        refreshTokenRepository.findAllByFamilyId(familyId).forEach(RefreshToken::revoke);
+    }
+    private RefreshTokenResult createTokenForFamily(User user, String userAgent, UUID familyId){
+     byte[] randomBytes=new byte[32];
+     SECURE_RANDOM.nextBytes(randomBytes);
+     String rawToken=Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+     String tokenHash=hashToken(rawToken);
+     Instant expiresAt=Instant.now().plusSeconds(refreshTokenProperties.expirationDays()*24*60*60);
+     RefreshToken refreshToken=new RefreshToken(user,tokenHash,familyId,expiresAt,userAgent);
+     refreshTokenRepository.save(refreshToken);
+     return new RefreshTokenResult(user.getUserId(),rawToken,expiresAt);
+    }
     private String hashToken(String rawToken) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
