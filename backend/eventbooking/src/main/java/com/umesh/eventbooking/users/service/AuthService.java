@@ -12,6 +12,8 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -22,13 +24,15 @@ public class AuthService {
     private final JwtProperties jwtProperties;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private  final CustomUserDetailsService userDetailsService;
     private final String tokenType="Bearer";
-    public AuthService (AuthenticationManager authenticationManager,JwtProperties jwtProperties,JwtService jwtService,UserRepository userRepository, RefreshTokenService refreshTokenService){
+    public AuthService (AuthenticationManager authenticationManager,JwtProperties jwtProperties,JwtService jwtService,UserRepository userRepository, RefreshTokenService refreshTokenService, CustomUserDetailsService userDetailsService){
         this.authenticationManager=authenticationManager;
         this.jwtProperties=jwtProperties;
         this.jwtService=jwtService;
         this.userRepository=userRepository;
         this.refreshTokenService=refreshTokenService;
+        this.userDetailsService=userDetailsService;
     }
     public AuthLoginResult login(LoginRequest request, String userAgent){
         String email=request.email().trim().toLowerCase();
@@ -52,9 +56,20 @@ public class AuthService {
         long expiresIn=jwtProperties.accessTokenExpirationMs();
         return new AuthLoginResult(
                 accessToken,
-                tokenType,
                 refreshToken.rawToken(),
                 refreshToken.expiresAt()
         );
+    }
+    public AuthLoginResult refresh(String rawRefreshToken, String userAgent){
+        RefreshTokenResult tokenResult=refreshTokenService.rotateRefreshToken(rawRefreshToken,userAgent);
+        UserDetails userDetails=userDetailsService.loadUserById(tokenResult.userId());
+        Authentication authentication=new UsernamePasswordAuthenticationToken(userDetails,null,userDetails.getAuthorities());
+        String accessToken= jwtService.generateAccessToken(authentication);
+        return  new AuthLoginResult(
+                accessToken,
+                tokenResult.rawToken(),
+                tokenResult.expiresAt()
+        );
+
     }
 }

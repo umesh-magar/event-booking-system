@@ -4,7 +4,6 @@ import java.time.Instant;
 
 public record AuthLoginResult(
         String accessToken,
-        String tokenType,
         String refreshToken,
         Instant refreshTokenExpiresAt
 ) {
