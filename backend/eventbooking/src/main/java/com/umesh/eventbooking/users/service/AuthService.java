@@ -16,6 +16,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -70,6 +71,9 @@ public class AuthService {
                 tokenResult.rawToken(),
                 tokenResult.expiresAt()
         );
-
+    }
+    @Transactional
+    public void logout(String rawRefreshToken){
+        refreshTokenService.revokeRefreshToken(rawRefreshToken);
     }
 }

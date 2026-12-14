@@ -17,6 +17,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -78,5 +79,15 @@ public class RefreshTokenService {
             throw new IllegalStateException("SHA_256 algorithm is unavailable", ex);
         }
     }
+    @Transactional
+    public void revokeRefreshToken(String rawToken){
+        if(rawToken==null || rawToken.isBlank()) {
+            return;
+        }
+        String tokenHash=hashToken(rawToken);
+        Optional<RefreshToken> tokenOptional=refreshTokenRepository.findByTokenHash(tokenHash);
+        tokenOptional.ifPresent(token->revokeFamily(token.getFamilyId()));
+    }
+
 }
 

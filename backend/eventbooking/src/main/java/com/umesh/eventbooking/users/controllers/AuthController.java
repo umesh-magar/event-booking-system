@@ -58,6 +58,19 @@ public class AuthController {
         return ResponseEntity.ok(new LoginResponse(result.accessToken(),"Bearer",900000));
 
     }
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@CookieValue(name = "refresh_token",required = false)String refreshToken ,HttpServletResponse response){
+        authService.logout(refreshToken);
+        ResponseCookie clearCookie=ResponseCookie.from("refresh_token","")
+                .httpOnly(true)
+                .secure(false)
+                .sameSite("Lax")
+                .path("api/v1/auth")
+                .maxAge(Duration.ZERO)
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE,clearCookie.toString());
+        return ResponseEntity.noContent().build();
+    }
 
 
 }
