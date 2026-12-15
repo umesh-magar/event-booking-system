@@ -10,10 +10,12 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -70,6 +72,10 @@ public class AuthController {
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE,clearCookie.toString());
         return ResponseEntity.noContent().build();
+    }
+    @GetMapping("/csrf")
+    public ResponseEntity<Map<String ,String>> getCsrfToken(CsrfToken csrfToken){
+        return ResponseEntity.ok(Map.of("token",csrfToken.getToken()));
     }
 
 
