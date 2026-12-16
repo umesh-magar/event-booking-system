@@ -3,6 +3,7 @@ package com.umesh.eventbooking.users.controllers;
 import com.umesh.eventbooking.users.dto.AuthLoginResult;
 import com.umesh.eventbooking.users.dto.LoginRequest;
 import com.umesh.eventbooking.users.dto.LoginResponse;
+import com.umesh.eventbooking.users.entity.UserPrincipal;
 import com.umesh.eventbooking.users.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -10,6 +11,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
@@ -77,6 +79,18 @@ public class AuthController {
     public ResponseEntity<Map<String ,String>> getCsrfToken(CsrfToken csrfToken){
         return ResponseEntity.ok(Map.of("token",csrfToken.getToken()));
     }
-
-
+    @PostMapping("/logout-all")
+    public ResponseEntity<Void> logOutALl(Authentication authentication,HttpServletResponse httpResponse){
+        UserPrincipal principal=(UserPrincipal) authentication.getPrincipal();
+        authService.logOutAll(principal.getUser().getUserId());
+        ResponseCookie clearCookie=ResponseCookie.from("refresh_token","")
+                .httpOnly(true)
+                .secure(false)
+                .sameSite("lax")
+                .path("/api/v1/auth")
+                .maxAge(Duration.ZERO)
+                .build();
+        httpResponse.addHeader(HttpHeaders.SET_COOKIE,clearCookie.toString());
+        return ResponseEntity.noContent().build();
+    }
 }

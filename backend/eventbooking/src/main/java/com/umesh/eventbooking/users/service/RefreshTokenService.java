@@ -15,10 +15,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class RefreshTokenService {
@@ -88,6 +85,10 @@ public class RefreshTokenService {
         Optional<RefreshToken> tokenOptional=refreshTokenRepository.findByTokenHash(tokenHash);
         tokenOptional.ifPresent(token->revokeFamily(token.getFamilyId()));
     }
-
+    @Transactional
+public void revokeAllUsersToken(Long userId){
+    List<RefreshToken> tokens=refreshTokenRepository.findAllByUserId(userId);
+    tokens.forEach(RefreshToken::revoke);
+}
 }
 

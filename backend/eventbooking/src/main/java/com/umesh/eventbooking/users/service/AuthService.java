@@ -76,4 +76,8 @@ public class AuthService {
     public void logout(String rawRefreshToken){
         refreshTokenService.revokeRefreshToken(rawRefreshToken);
     }
+    @Transactional
+    public void logOutAll(Long userId){
+        refreshTokenService.revokeAllUsersToken(userId);
+    }
 }
