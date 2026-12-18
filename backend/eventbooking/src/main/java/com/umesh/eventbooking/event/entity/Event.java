@@ -51,8 +51,23 @@ public class Event {
     }
     public void updateDetails(EventUpdateRequest request, EventCategory category){
         this.title=request.title();
-        this.descriptions=request.description()
+        this.descriptions=request.description();
         this.banner_url=request.bannerUrl();
         this.category=category;
+    }
+    public void publish(){
+        if(this.status!=EventStatus.DRAFT){
+            throw new IllegalStateException("Only Drafts event can be cancelled");
+        }
+        this.status=EventStatus.PUBLISHED;
+    }
+    public void cancel(){
+        if(this.status!=EventStatus.CANCELLED){
+            throw new IllegalStateException("Event is already cancelled");
+        }
+        if(this.status!=EventStatus.COMPLETED){
+            throw new IllegalStateException("Complete event cannot be cancelled");
+        }
+        this.status=EventStatus.CANCELLED;
     }
 }

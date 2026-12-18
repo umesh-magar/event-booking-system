@@ -49,12 +49,27 @@ public class EventService {
         List<Event> events=eventRepository.findByOrganizerId(organizerId);
         return events.stream().map(eventMapper::toResponse).toList();
     }
+    @Transactional
     public EventResponse updateEvent(Long eventId, Long organizerId, EventUpdateRequest request){
         Event event=eventRepository.findByIdAndOrganizerId(eventId,organizerId).orElseThrow(()->
                 new ResourceNotFoundException("Event not found"));
         EventCategory category= (EventCategory) eventCategoryRepository.findById(request.categoryId()).orElseThrow(()->
                 new ResourceNotFoundException("Event category not found"));
         event.updateDetails(request,category);
+        return eventMapper.toResponse(event);
+    }
+    @Transactional
+    public EventResponse publishEvent(Long eventId, Long organizerId){
+        Event event=eventRepository.findByIdAndOrganizerId(eventId,organizerId).orElseThrow(()->
+                new ResourceNotFoundException("Event not found"));
+        event.publish();
+        return eventMapper.toResponse(event);
+    }
+    @Transactional
+    public EventResponse cancelEvent(Long eventId, Long organizerId){
+        Event event=eventRepository.findByIdAndOrganizerId(eventId,organizerId).orElseThrow(()->
+                new ResourceNotFoundException("Event not found"));
+        event.cancel();;
         return eventMapper.toResponse(event);
     }
 }
