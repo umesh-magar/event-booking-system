@@ -6,6 +6,7 @@ import com.umesh.eventbooking.event.dto.EventResponse;
 import com.umesh.eventbooking.event.dto.EventUpdateRequest;
 import com.umesh.eventbooking.event.entity.Event;
 import com.umesh.eventbooking.event.entity.EventCategory;
+import com.umesh.eventbooking.event.entity.EventStatus;
 import com.umesh.eventbooking.event.mapper.EventMapper;
 import com.umesh.eventbooking.event.repository.EventCategoryRepository;
 import com.umesh.eventbooking.event.repository.EventRepository;
@@ -72,4 +73,36 @@ public class EventService {
         event.cancel();;
         return eventMapper.toResponse(event);
     }
+    @Transactional(readOnly = true)
+    public  List<EventResponse> getPublishEvents(){
+        return eventRepository.findByStatusOrderByCreatedAtDesc(EventStatus.PUBLISHED)
+                .stream().
+                map(eventMapper::toResponse)
+                .toList();
+    }
+    @Transactional(readOnly = true)
+    public EventResponse getPublishEventById(Long eventId){
+        Event event=eventRepository.findByIdAndStatus(eventId,EventStatus.PUBLISHED).orElseThrow(()->
+                new ResourceNotFoundException("Event not found"));
+        return eventMapper.toResponse(event);
+    }
+    @Transactional(readOnly = true)
+    public List<EventResponse>getPublishedEventsByCategory(Long categoryId){
+        List<EventResponse> responses=eventRepository.findByCategoryIdAndStatus(categoryId,EventStatus.PUBLISHED)
+                .stream()
+                .map(eventMapper::toResponse)
+                .toList();
+        return responses;
+
+    }
+    @Transactional(readOnly = true)
+    public List<EventResponse> searchPublishedEvents(String keyword){
+        if(keyword==null || keyword.isBlank()){
+            return getPublishEvents();
+        }
+        return eventRepository.findByTitleContainingIgnoreCaseAndStatus(keyword.trim(),EventStatus.PUBLISHED)
+                .stream()
+                .map(eventMapper::toResponse)
+                .toList();
+    };
 }

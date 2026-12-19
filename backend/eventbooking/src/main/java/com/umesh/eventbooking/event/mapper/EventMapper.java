@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class EventMapper {
    public Event toEntity(EventCreateRequest request, User organizer, EventCategory category){
-       return Event.createDraft(organizer,
+       return Event.createDraft(
+               organizer,
                category,
                request.title().trim(),
                request.descriptions(),

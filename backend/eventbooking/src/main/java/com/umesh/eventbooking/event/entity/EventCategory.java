@@ -1,5 +1,6 @@
 package com.umesh.eventbooking.event.entity;
 
+import com.umesh.eventbooking.event.dto.CategoryUpdateRequest;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -22,4 +23,14 @@ public class EventCategory {
     @CreationTimestamp
     @Column(name = "created_at",nullable = false,updatable = false)
     private Instant createdAt;
+    public static EventCategory create(String name, String descriptions){
+        EventCategory category=new EventCategory();
+        category.name=name;
+        category.descriptions=descriptions;
+        return category;
+    }
+    public void updateDetails(CategoryUpdateRequest request){
+        this.name=request.name();
+        this.descriptions=request.descriptions();
+    }
 }

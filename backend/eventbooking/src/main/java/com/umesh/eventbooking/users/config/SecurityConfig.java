@@ -25,7 +25,6 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 @Configuration
 @EnableMethodSecurity
 @EnableWebSecurity
-
 public class SecurityConfig {
     private final CustomUserDetailsService userDetailsService;
     private  final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -36,7 +35,7 @@ public class SecurityConfig {
         this.securityExceptionHandler=exceptionHandler;
     }
     @Bean
-public SecurityFilterChain securityFilterChain(
+  public SecurityFilterChain securityFilterChain(
         HttpSecurity http,AuthenticationProvider authenticationProvider) throws Exception {
 
     http
@@ -60,6 +59,10 @@ public SecurityFilterChain securityFilterChain(
                             "/api/v1/auth/refresh",
                             "api/v1/auth/logout"
                     ).permitAll()
+                    .requestMatchers(HttpMethod.GET,"/api/v1/events/**").permitAll()
+                    .requestMatchers(HttpMethod.GET,"/api/v1/categories/**").permitAll()
+                    .requestMatchers("/api/v1/categories/**")
+                    .hasAuthority("ADMIN")
                     .requestMatchers("/api/v1/admin/**")
                     .hasAuthority("ADMIN")
                     .requestMatchers("/api/v1/organizer/**")
