@@ -126,4 +126,19 @@ public class TicketType {
     public void activate(){
         this.active=true;
     }
+    public void reservedQuantity(int quantity){
+        if(this.bookingMode!=BookingMode.GENERAL){
+            throw new InvalidTicketTypeException("Quantity reservation is only available for general admission ticket");
+        }
+        if(!this.active){
+            throw new InvalidTicketTypeException("This ticket type is not active");
+        }
+        if(quantity<=0){
+            throw new InvalidTicketTypeException("Quantity must be greater than zero");
+        }
+        if(this.heldQuantity+this.soldQuantity+quantity>this.capacity){
+            throw new InvalidTicketTypeException("Not enough tickets available");
+        }
+        this.heldQuantity+=quantity;
+    }
 }

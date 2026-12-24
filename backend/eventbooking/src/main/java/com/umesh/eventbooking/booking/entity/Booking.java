@@ -11,6 +11,9 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "bookings")
 @Getter
@@ -27,6 +30,8 @@ public class Booking {
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @Column(name = "session_id",nullable = false)
     private EventSession session;
+    @OneToMany(mappedBy = "booking", fetch = FetchType.LAZY)
+    List<BookingItem> items=new ArrayList<>();
     @Enumerated(EnumType.STRING)
     @Column( nullable = false,length = 30)
     private BookingStatus status=BookingStatus.PENDING_PAYMENT;
@@ -69,4 +74,25 @@ public class Booking {
         booking.status=BookingStatus.PENDING_PAYMENT;
         return booking;
     }
+    public void confirm(){
+        if(this.status!=BookingStatus.PENDING_PAYMENT){
+            throw new InvalidBookingException("Only pending booking can be confirmed");
+        }
+        if(!this.expiresAt.isAfter(Instant.now())){
+            throw new InvalidBookingException("Booking has expired");
+        }
+        this.status=BookingStatus.CONFIRMED;
+        this.expiresAt=null;
+    }
+    public void cancel(){
+        if(this.status!=BookingStatus.PENDING_PAYMENT && this.status!=BookingStatus.CONFIRMED){
+            throw  new InvalidBookingException("This booking cannot be cancelled");
+        }
+        this.status=BookingStatus.CANCELED;
+        this.expiresAt=null;
+    }
+    public void addItem(BookingItem item){
+        this.items.add(item);
+    }
+
 }
