@@ -9,6 +9,6 @@ public record BookingItemRequest(
         Long ticketTypeId,
         @NotNull(message = "Quantity is required")
         @Positive(message = "Quantity must be greater than zero")
-        Long quantity
+        int quantity
 ) {
 }

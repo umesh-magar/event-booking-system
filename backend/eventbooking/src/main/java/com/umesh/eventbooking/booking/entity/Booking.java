@@ -84,6 +84,12 @@ public class Booking {
         this.status=BookingStatus.CONFIRMED;
         this.expiresAt=null;
     }
+    public void expire(){
+        if(this.status!=BookingStatus.PENDING_PAYMENT){
+            throw new InvalidBookingException("Only pending booking can expired");
+        }
+        this.status=BookingStatus.EXPIRED;
+    }
     public void cancel(){
         if(this.status!=BookingStatus.PENDING_PAYMENT && this.status!=BookingStatus.CONFIRMED){
             throw  new InvalidBookingException("This booking cannot be cancelled");
