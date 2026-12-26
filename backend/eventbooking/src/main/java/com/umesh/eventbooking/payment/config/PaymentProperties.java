@@ -6,7 +6,7 @@ import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties(prefix = "app.payment")
 @Validated
-public record PaymentConfig(
+public record PaymentProperties(
         @NotBlank
         String provider,
         @NotBlank
