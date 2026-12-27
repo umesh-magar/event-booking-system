@@ -5,6 +5,8 @@ import com.umesh.eventbooking.common.exception.InvalidTokenException;
 import com.umesh.eventbooking.payment.config.EsewaProperties;
 import com.umesh.eventbooking.payment.config.PaymentProperties;
 import com.umesh.eventbooking.payment.util.EsewaSignatureUtil;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -15,11 +17,14 @@ public class EsewaPaymentProvider implements PaymentProvider{
     private final EsewaProperties esewaProperties;
     private final EsewaSignatureUtil util;
     private  final PaymentProperties properties;
-    public EsewaPaymentProvider(EsewaProperties esewaProperties, EsewaSignatureUtil util, PaymentProperties properties){
+    private final RestClient.Builder restClientBuilder;
+    public EsewaPaymentProvider(EsewaProperties esewaProperties, EsewaSignatureUtil util, PaymentProperties properties, RestClient.Builder restClientBuilder){
         this.esewaProperties=esewaProperties;
         this.util=util;
         this.properties=properties;
+        this.restClientBuilder=restClientBuilder;
     }
+
     @Override
     public String getProviderName() {
         return "ESEWA";
@@ -60,7 +65,28 @@ public class EsewaPaymentProvider implements PaymentProvider{
     }
 
     @Override
-    public boolean verifyPayment(String paymentReference, String providerTransactionReference) {
-        return false;
+    public boolean verifyPayment(String paymentReference, BigDecimal expectedAmount) {
+     try{
+         RestClient restClient=restClientBuilder.build();
+         EsewaStatusResponse response=restClient.get()
+                 .uri(esewaProperties.verificationUrl() +
+                         "?product_code={product_code}" +
+                         "?total_amount={total_amount}" +
+                         "&transaction_uuid={uuid}",
+                         esewaProperties.productCode(),
+                         expectedAmount.setScale(2).toPlainString(),
+                         paymentReference)
+                 .retrieve()
+                 .body((EsewaStatusResponse.class));
+         return response!=null
+                 && "COMPLETE".equals(response.status())
+                 && paymentReference.equals(response.transactionUuid())
+                 && esewaProperties.productCode().equals(response.productCode())
+                 && expectedAmount.compareTo(response.totalAmount())==0
+                 && response.referenceId()!=null
+                 && !response.referenceId().isBlank();
+     }catch (RestClientException | ArithmeticException ex){
+         return false;
+     }
     }
 }

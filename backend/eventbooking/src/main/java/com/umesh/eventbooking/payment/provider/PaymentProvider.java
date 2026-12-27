@@ -11,6 +11,6 @@ public interface PaymentProvider {
     );
     boolean verifyPayment(
             String paymentReference,
-            String providerTransactionReference
+            BigDecimal expectedAmount
     );
 }

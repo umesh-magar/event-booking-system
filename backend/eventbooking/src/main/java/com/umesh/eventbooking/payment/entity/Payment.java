@@ -21,6 +21,8 @@ public class Payment {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @Column(name = "booking_id", nullable = false)
     private Booking booking;
+    @Column(name = "transaction_uuid", length = 100)
+    private String transactionUuid;
     @Column(nullable = false,length = 50)
     private String provider;
     @Column(name = "transaction_reference", length = 255)
@@ -80,10 +82,17 @@ public class Payment {
         this.transactionReference=transactionReference;
         this.status= PaymentStatus.PENDING;
     }
-    public void markSucceeded(){
-        if(this.status!=PaymentStatus.PENDING){
-            throw  new InvalidPaymentException("Only pending payments cam succeeded");
+    public void markSucceeded(String providerReference){
+        if(status==PaymentStatus.SUCCEEDED){
+            return;
         }
+        if(this.status!=PaymentStatus.PENDING){
+            throw  new InvalidPaymentException("Only pending payments can succeeded");
+        }
+        if(providerReference==null || providerReference.isBlank()){
+            throw new InvalidPaymentException("Provider reference is required");
+        }
+        this.transactionReference=providerReference;
         this.status=PaymentStatus.SUCCEEDED;
         this.paidAt= Instant.now();
     }

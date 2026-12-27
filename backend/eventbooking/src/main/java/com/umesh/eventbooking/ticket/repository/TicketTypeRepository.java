@@ -56,8 +56,8 @@ public interface TicketTypeRepository extends JpaRepository<TicketType,Long> {
     )
     int confirmGeneralAdmission(
             @Param("ticketTypeId") Long ticketTypeId,
-            @Param("quantity") int quantity,
-            @Param("bookingMode") BookingMode bookingMode
+            @Param("quantity") int quantity
+
     );
 
 }
