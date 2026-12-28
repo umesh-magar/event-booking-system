@@ -4,6 +4,8 @@ import com.umesh.eventbooking.common.exception.InvalidPaymentException;
 import com.umesh.eventbooking.common.exception.InvalidTokenException;
 import com.umesh.eventbooking.payment.config.EsewaProperties;
 import com.umesh.eventbooking.payment.config.PaymentProperties;
+import com.umesh.eventbooking.payment.dto.PaymentVerificationResult;
+import com.umesh.eventbooking.payment.entity.PaymentVerificationStatus;
 import com.umesh.eventbooking.payment.util.EsewaSignatureUtil;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -65,28 +67,48 @@ public class EsewaPaymentProvider implements PaymentProvider{
     }
 
     @Override
-    public boolean verifyPayment(String paymentReference, BigDecimal expectedAmount) {
+    public PaymentVerificationResult verifyPayment(String paymentReference, BigDecimal expectedAmount) {
      try{
          RestClient restClient=restClientBuilder.build();
          EsewaStatusResponse response=restClient.get()
-                 .uri(esewaProperties.verificationUrl() +
-                         "?product_code={product_code}" +
-                         "?total_amount={total_amount}" +
-                         "&transaction_uuid={uuid}",
-                         esewaProperties.productCode(),
-                         expectedAmount.setScale(2).toPlainString(),
-                         paymentReference)
-                 .retrieve()
-                 .body((EsewaStatusResponse.class));
-         return response!=null
-                 && "COMPLETE".equals(response.status())
-                 && paymentReference.equals(response.transactionUuid())
-                 && esewaProperties.productCode().equals(response.productCode())
-                 && expectedAmount.compareTo(response.totalAmount())==0
-                 && response.referenceId()!=null
-                 && !response.referenceId().isBlank();
-     }catch (RestClientException | ArithmeticException ex){
-         return false;
+                 .uri(uriBuilder->uriBuilder
+                                 .path(esewaProperties.verificationUrl())
+                                 .queryParam("product_code",esewaProperties.productCode())
+                                 .queryParam("total_amount",expectedAmount.toPlainString())
+                                 .queryParam("transaction_uuid", paymentReference)
+                                 .build())
+                                 .retrieve()
+                                 .body(EsewaStatusResponse.class);
+         if(response==null){
+             return unknownResult();
+         }
+         if(!paymentReference.equals(response.transactionUuid())
+                 || !esewaProperties.productCode().equals(response.productCode())
+                 || response.totalAmount().compareTo(expectedAmount)!=0
+         ){
+             return unknownResult();
+         }
+         PaymentVerificationStatus status=switch (response.status()){
+             case "COMPLETE"->PaymentVerificationStatus.SUCCEEDED;
+             case "PENDING"->PaymentVerificationStatus.PENDING;
+             case "FULL_REFUND","PARTIAL_REFUND"->PaymentVerificationStatus.REFUNDED;
+             case "CANCEL","NOT_FOUND"->PaymentVerificationStatus.FAILED;
+             default -> PaymentVerificationStatus.UNKNOWN;
+         };
+         return new PaymentVerificationResult(
+                 status,
+                 response.referenceId(),
+                 response.totalAmount()
+         );
+     }catch (RestClientException ex) {
+         return unknownResult();
      }
+    }
+    private PaymentVerificationResult unknownResult(){
+        return new PaymentVerificationResult(
+                PaymentVerificationStatus.UNKNOWN,
+                null,
+                null
+        );
     }
 }

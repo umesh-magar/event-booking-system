@@ -108,4 +108,21 @@ public class Payment {
         }
         this.status=PaymentStatus.CANCEL;
     }
+    public void markRefundPending(String providerReference){
+        if(status==PaymentStatus.REFUND_PENDING){
+            if(!providerReference.equals(transactionReference)){
+                throw new InvalidPaymentException("Payment reference does not match");
+            }
+            return;
+        }
+        if(status!=PaymentStatus.PENDING){
+            throw new InvalidPaymentException("Payment is not pending");
+        }
+        if(providerReference==null|| providerReference.isBlank()){
+            throw new InvalidPaymentException("Provider reference is required");
+        }
+        this.transactionReference=providerReference;
+        this.status=PaymentStatus.REFUND_PENDING;
+        this.paidAt=Instant.now();
+    }
 }

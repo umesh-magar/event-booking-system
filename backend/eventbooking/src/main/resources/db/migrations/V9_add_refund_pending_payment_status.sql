@@ -1,0 +1,15 @@
+ALTER TABLE payments
+DROP CONSTRAINT chk_payment_status;
+
+ALTER TABLE payments
+ADD CONSTRAINT chk_payment_status
+CHECK(status IN(
+'CREATED',
+'PENDING',
+'SUCCEEDED',
+'FAILED',
+'CANCELLED',
+'REFUND-PENDING',
+'REFUNDED',
+'PARTIALLY_REFUNDED'
+));

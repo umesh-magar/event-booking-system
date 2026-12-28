@@ -1,5 +1,7 @@
 package com.umesh.eventbooking.payment.provider;
 
+import com.umesh.eventbooking.payment.dto.PaymentVerificationResult;
+
 import java.math.BigDecimal;
 
 public interface PaymentProvider {
@@ -9,7 +11,7 @@ public interface PaymentProvider {
             BigDecimal amount,
             String currency
     );
-    boolean verifyPayment(
+    PaymentVerificationResult verifyPayment(
             String paymentReference,
             BigDecimal expectedAmount
     );

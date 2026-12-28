@@ -2,7 +2,10 @@ package com.umesh.eventbooking.payment.service;
 
 import com.umesh.eventbooking.common.exception.InvalidPaymentException;
 import com.umesh.eventbooking.payment.dto.PaymentResponse;
+import com.umesh.eventbooking.payment.dto.PaymentVerificationContext;
+import com.umesh.eventbooking.payment.dto.PaymentVerificationResult;
 import com.umesh.eventbooking.payment.entity.Payment;
+import com.umesh.eventbooking.payment.entity.PaymentVerificationStatus;
 import com.umesh.eventbooking.payment.provider.EsewaSuccessResponse;
 import com.umesh.eventbooking.payment.provider.PaymentProvider;
 import com.umesh.eventbooking.payment.provider.PaymentProviderRegistry;
@@ -22,28 +25,30 @@ public class EsewaCallbackService {
     private  final EsewaSignatureUtil signatureUtil;
     private  final PaymentRepository paymentRepository;
     private  final PaymentProviderRegistry paymentProviderRegistry;
+    private final PaymentConfirmationService paymentConfirmationService;
+    private  final PaymentLookUpService paymentLookUpService;
     @Transactional
     public void handleSuccessCallBack(String encodeData){
         EsewaSuccessResponse response=responseDecoder.decode(encodeData);
         if(!signatureUtil.verifySignatureResponse(response)){
             throw new InvalidPaymentException("Invalid eSewa response signature");
         }
-        if("COMPLETE".equals(response.status())){
-            throw new InvalidPaymentException("Payment is not completed");
+        PaymentVerificationContext context=paymentLookUpService.findForVerification("ESEWA",response.transactionUuid());
+        BigDecimal callBackAmount=new BigDecimal( response.totalAmount());
+        if(callBackAmount.compareTo(context.amount())!=0){
+            throw new InvalidPaymentException("PaymentAmount does not match");
         }
-        Payment payment=paymentRepository
-                .findByProviderAndTransactionReference("ESEWA",response.transactionUuid())
-                .orElseThrow(()->new InvalidPaymentException("Payment record not found"));
-        if(payment.getAmount().compareTo(new BigDecimal(response.totalAmount()))!=0 || ! "NPR".equals(payment.getCurrency())) {
-            throw new InvalidPaymentException("Payment amount r currency mismatch");
+        PaymentVerificationResult result=paymentProviderRegistry.getProvider("ESEWA").verifyPayment(response.transactionUuid(),context.amount());
+        if(result.status()!=PaymentVerificationStatus.SUCCEEDED){
+            return;
         }
-        PaymentProvider provider=paymentProviderRegistry.getProvider("ESEWA");
-        if(!provider.verifyPayment(
-                response.transactionUuid(),
-                payment.getAmount()
-        )){
-            throw new InvalidPaymentException("eSewa transaction verification failed");
+        if(result.providerTransactionReference()==null
+        ||result.amount().compareTo(context.amount())!=0){
+            throw new InvalidPaymentException("esewa verification details are invalid");
         }
-
+        paymentConfirmationService.confirmPayment(
+                context.paymentId(),
+                result.providerTransactionReference()
+        );
     }
 }

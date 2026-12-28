@@ -10,11 +10,13 @@ import com.umesh.eventbooking.common.exception.ResourceNotFoundException;
 import com.umesh.eventbooking.payment.entity.Payment;
 import com.umesh.eventbooking.payment.entity.PaymentStatus;
 import com.umesh.eventbooking.payment.repository.PaymentRepository;
+import com.umesh.eventbooking.ticket.entity.BookingMode;
 import com.umesh.eventbooking.ticket.repository.TicketTypeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Formattable;
 import java.util.List;
 
@@ -29,6 +31,9 @@ public class PaymentConfirmationService {
     public void confirmPayment(Long paymentId, String providerReference){
         Payment payment=paymentRepository.findByIdForUpdate(paymentId).orElseThrow(()->new InvalidPaymentException("Payment record not found"));
         if(payment.getStatus()== PaymentStatus.SUCCEEDED){
+            if(!providerReference.equals(payment.getTransactionReference())) {
+                throw new InvalidPaymentException("Payment reference not found");
+            }
             return;
         }
         if(payment.getStatus()!=PaymentStatus.PENDING){
@@ -40,6 +45,18 @@ public class PaymentConfirmationService {
             throw new InvalidPaymentException("Booking is not waiting payment");
         }
         List<BookingItem> items=bookingItemRepository.findByBookingIdOrderByIdAsc(bookingId);
+        if(booking.getStatus()!=BookingStatus.PENDING_PAYMENT){
+            payment.markRefundPending(providerReference);
+        }
+        if(booking.getExpiresAt()!=null && !booking.getExpiresAt().isAfter(Instant.now())){
+            for(BookingItem item: items){
+                ticketTypeRepository.releaseGeneralAdmission(item.getTicketType().getId(),item.getQuantity(), BookingMode.GENERAL);
+
+            }
+            booking.expire();
+            payment.markRefundPending(providerReference);
+            return;
+        }
         for(BookingItem item:items){
             int updatedRows=ticketTypeRepository.confirmGeneralAdmission(
                     item.getTicketType().getId(),
