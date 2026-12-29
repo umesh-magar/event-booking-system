@@ -1,11 +1,18 @@
 package com.umesh.eventbooking.payment.entity;
 
+import com.umesh.eventbooking.common.exception.InvalidPaymentException;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-
+@Entity
+@Table(name = "refunds")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Refund {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -51,5 +58,26 @@ public class Refund {
 
         return refund;
     }
+    public void markProcessing(){
+        if(status!=RefundStatus.PENDING){
+            throw new InvalidPaymentException("Refund is not pending");
+        }
+        this.status=RefundStatus.PROCESSING;
+    }
+    public void markSucceed(){
+        if(this.status!=RefundStatus.PROCESSING){
+            throw new InvalidPaymentException("Refund is not processing");
+        }
+        this.status=RefundStatus.SUCCEEDED;
+        this.completedAt = Instant.now();
+    }
+    public void markFailed(){
+        if(status!=RefundStatus.PROCESSING){
+            throw  new InvalidPaymentException("Refund is not processing");
+        }
+        this.status=RefundStatus.FAILED;
+        this.completedAt=Instant.now();
+    }
+
 
 }
