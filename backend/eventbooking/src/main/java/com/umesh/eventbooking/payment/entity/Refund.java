@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
+import java.sql.Ref;
 import java.time.Instant;
 @Entity
 @Table(name = "refunds")
@@ -78,6 +79,20 @@ public class Refund {
         this.status=RefundStatus.FAILED;
         this.completedAt=Instant.now();
     }
+
+    public void requireManualAction(){
+    if(status!=RefundStatus.REQUIRES_MANUAL_ACTION){
+        throw  new InvalidPaymentException("Refund cannot require manual action");
+    }
+    this.status=RefundStatus.REQUIRES_MANUAL_ACTION;
+    }
+    public void markRequiresManualAction(){
+        if(this.status!=RefundStatus.PENDING && this.status!= RefundStatus.PROCESSING){
+            throw new InvalidPaymentException("Refund cannot equire manual action");
+        }
+        this.status=RefundStatus.REQUIRES_MANUAL_ACTION;
+    }
+
 
 
 }

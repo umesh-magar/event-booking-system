@@ -1,12 +1,12 @@
 package com.umesh.eventbooking.payment.provider;
 
 import com.umesh.eventbooking.common.exception.InvalidPaymentException;
-import com.umesh.eventbooking.common.exception.InvalidTokenException;
 import com.umesh.eventbooking.payment.config.EsewaProperties;
 import com.umesh.eventbooking.payment.config.PaymentProperties;
 import com.umesh.eventbooking.payment.dto.PaymentVerificationResult;
 import com.umesh.eventbooking.payment.entity.PaymentVerificationStatus;
 import com.umesh.eventbooking.payment.util.EsewaSignatureUtil;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.Map;
-
+@Component
 public class EsewaPaymentProvider implements PaymentProvider{
     private final EsewaProperties esewaProperties;
     private final EsewaSignatureUtil util;

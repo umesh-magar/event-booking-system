@@ -1,0 +1,12 @@
+ALTER TABLE refunds
+DROP CONSTRAINT chk_refund_status;
+
+ALTER TABLE refunds
+ADD CONSTRAINT chk_refund_status
+CHECK(status IN(
+'PENDING',
+'PROCESSING,
+'REQUIRES_MANUAL_ACTION',
+'SUCCEEDED',
+'FAILED'
+));
